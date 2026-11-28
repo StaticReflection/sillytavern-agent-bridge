@@ -1,0 +1,12 @@
+{
+    "name": "sillytavern-agent-bridge",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "description": "SillyTavern 外部控制与调试桥：本地命令队列 + 页面扩展执行 + CLI",
+    "scripts": {
+        "test": "node --test test/*.test.mjs",
+        "serve": "node bridge-server.mjs --port 8799",
+        "call": "node cli.mjs"
+    }
+}

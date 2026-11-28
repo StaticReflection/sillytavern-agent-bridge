@@ -1,0 +1,12 @@
+{
+    "display_name": "SillyTavern Agent Bridge · 外部控制与调试",
+    "loading_order": 90,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "StaticReflection",
+    "version": "0.1.0",
+    "homePage": "https://github.com/StaticReflection/sillytavern-agent-bridge",
+    "auto_update": false
+}
