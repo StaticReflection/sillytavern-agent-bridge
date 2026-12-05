@@ -51,6 +51,25 @@ function parseArgs(argv) {
     return out;
 }
 
+const AUTH_RAW = (() => {
+    const idx = process.argv.indexOf('--auth');
+    if (idx > -1 && process.argv[idx + 1]) return process.argv[idx + 1];
+    const fromEnv = process.env.ST_AUTH || process.env.ST_BASIC_AUTH;
+    if (fromEnv) return fromEnv;
+    // 落盘的 basic auth：~/.config/st-agent-bridge/auth（600，内容形如 用户名:密码）
+    try {
+        const file = join(homedir(), '.config', 'st-agent-bridge', 'auth');
+        const raw = readFileSync(file, 'utf8').trim();
+        if (raw) return raw;
+    } catch {
+        // 没有就按无凭据处理
+    }
+    return '';
+})();
+const AUTH_HEADER = AUTH_RAW
+    ? 'Basic ' + Buffer.from(AUTH_RAW.includes(':') ? AUTH_RAW : AUTH_RAW + ':').toString('base64')
+    : '';
+
 const options = parseArgs(process.argv.slice(2));
 const base = options.base;
 
@@ -84,7 +103,13 @@ function cookieFrom(response) {
 }
 
 async function csrf() {
-    const response = await fetch(`${base}/csrf-token`, { headers: session.cookie ? { cookie: session.cookie } : {} });
+    const csrfHeaders = {};
+    if (session.cookie) csrfHeaders.cookie = session.cookie;
+    if (AUTH_HEADER) csrfHeaders.authorization = AUTH_HEADER;
+    const response = await fetch(`${base}/csrf-token`, { headers: csrfHeaders });
+    if (response.status === 401) {
+        throw new Error('csrf-token 401：这个 ST 开了 basic auth。用 ST_AUTH=用户名:密码（或 --auth 用户名:密码）重跑；页面通道不受影响。');
+    }
     if (!response.ok) throw new Error(`csrf-token ${response.status}`);
     const cookie = cookieFrom(response);
     if (cookie) session.cookie = cookie;
@@ -96,6 +121,7 @@ async function api(method, path, body) {
     const token = await csrf();
     const headers = { 'x-csrf-token': token, 'content-type': 'application/json' };
     if (session.cookie) headers.cookie = session.cookie;
+    if (AUTH_HEADER) headers.authorization = AUTH_HEADER;
     const response = await fetch(`${base}${path}`, {
         method,
         headers,

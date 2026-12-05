@@ -106,7 +106,10 @@ export function summarizeStatus(settings, characters = []) {
         activeCharacter: settings?.active_character ?? '',
         activeGroup: settings?.active_group ?? null,
         characterCount: Array.isArray(characters) ? characters.length : null,
-        context: { max: settings?.max_context ?? null, amount: settings?.amount_gen ?? null },
+        // Chat Completion 走 oai_settings，Text Completion 才看 max_context/amount_gen。
+        context: source && source !== 'unknown' && oai.openai_max_context !== undefined
+            ? { max: oai.openai_max_context, amount: oai.openai_max_tokens }
+            : { max: settings?.max_context ?? null, amount: settings?.amount_gen ?? null },
         purge: purge && {
             enabled: !!purge.enabled,
             strength: purge.strength,
